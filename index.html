@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf2ec"><title>My Money — Personal Finance</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="welcome" class="welcome hidden">
+ <div class="welcome-card"><div class="brand-mark">M</div><p class="eyebrow">YOUR MONEY, CLEARER</p><h1>Welcome to My Money</h1><p class="muted">Choose how you'd like to get started. Your financial data stays in this browser.</p>
+ <button class="primary wide" id="demoStart">Explore with fictional demo data</button>
+ <button class="secondary wide" id="cleanStart">Start with a clean workspace</button>
+ <label class="secondary wide file-button">Import a CSV statement<input id="welcomeCsv" type="file" accept=".csv,text/csv"></label>
+ <small>Demo records are fictional and clearly labelled. You can reset them anytime in Settings.</small></div>
+</div>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-mark">M</div><div><strong>My Money</strong><small>PERSONAL FINANCE</small></div></div>
+ <nav>
+ <button class="nav active" data-page="overview"><span>◫</span> Overview</button>
+ <button class="nav" data-page="transactions"><span>⇄</span> Transactions</button>
+ <button class="nav" data-page="budgets"><span>▤</span> Budgets</button>
+ <button class="nav" data-page="insights"><span>⌁</span> Insights</button>
+ <button class="nav" data-page="analyst"><span>✳</span> AI Analyst</button>
+ </nav>
+ <div class="sidebar-bottom"><button class="nav" data-page="settings"><span>⚙</span> Settings</button><div class="privacy-mini">● Stored on this device<br><small>No bank connection</small></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="menuToggle">☰</button><div><p class="eyebrow" id="pageEyebrow">YOUR FINANCIAL SNAPSHOT</p><h1 id="pageTitle">Overview</h1></div><div class="top-actions"><span class="date-label" id="todayLabel"></span><button class="primary" id="quickAdd">＋ Add transaction</button></div></header>
+<section class="page active" id="page-overview">
+ <div class="toolbar"><div><label for="periodFilter">Showing</label><select id="periodFilter"><option value="month">This month</option><option value="30">Last 30 days</option><option value="quarter">This quarter</option><option value="year">This year</option><option value="all">All time</option></select></div><span class="muted" id="periodRange"></span></div>
+ <div class="metric-grid">
+  <article class="metric"><span>Net cash flow</span><strong id="netMetric">₹0</strong><small id="netHint">Income minus expenses</small></article>
+  <article class="metric"><span>Total income</span><strong id="incomeMetric">₹0</strong><small>Transfers excluded</small></article>
+  <article class="metric"><span>Total expenses</span><strong id="expenseMetric">₹0</strong><small>Transfers excluded</small></article>
+  <article class="metric"><span>Savings rate</span><strong id="savingsMetric">—</strong><small id="savingsHint">Based on income and expenses</small></article>
+ </div>
+ <div class="chart-grid"><article class="panel"><div class="panel-head"><div><h2>Income vs expenses</h2><p>Monthly cash flow</p></div></div><canvas id="cashChart"></canvas></article>
+ <article class="panel"><div class="panel-head"><div><h2>Where it goes</h2><p>Expense breakdown</p></div></div><canvas id="categoryChart"></canvas><div id="categoryLegend" class="legend"></div></article></div>
+ <div class="content-grid"><article class="panel"><div class="panel-head"><div><h2>Recent transactions</h2><p>Your latest activity</p></div><button class="text-btn" data-goto="transactions">View all →</button></div><div id="recentList" class="recent-list"></div></article>
+ <article class="panel"><div class="panel-head"><div><h2>Budget progress</h2><p>This month's limits</p></div><button class="text-btn" data-goto="budgets">Manage →</button></div><div id="overviewBudgets"></div><div class="observation" id="spendingObservation">Add transactions to see a spending observation.</div></article></div>
+</section>
+<section class="page" id="page-transactions">
+ <div class="toolbar wrap"><div class="filter-row"><input id="transactionSearch" placeholder="Search descriptions or notes…"><select id="typeFilter"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option></select><select id="categoryFilter"><option value="all">All categories</option></select></div><div class="button-row"><button class="secondary" id="importBtn">↑ Import CSV</button><button class="primary" id="addBtn">＋ Add transaction</button><input id="csvFile" type="file" accept=".csv,text/csv" hidden></div></div>
+ <article class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Account</th><th>Type</th><th class="right">Amount</th><th></th></tr></thead><tbody id="transactionRows"></tbody></table></div><div id="transactionEmpty" class="empty hidden">No transactions found. Add one or import a statement.</div></article>
+</section>
+<section class="page" id="page-budgets">
+ <div class="section-intro"><div><h2>Monthly budgets</h2><p>Set spending limits and keep an eye on what's left.</p></div><button class="primary" id="addBudgetBtn">＋ Add budget</button></div><div id="budgetCards" class="budget-grid"></div>
+</section>
+<section class="page" id="page-insights">
+ <div class="section-intro"><div><h2>Spending insights</h2><p>Patterns based on transactions saved in this workspace.</p></div></div>
+ <div class="chart-grid"><article class="panel"><div class="panel-head"><div><h2>Category trends</h2><p>Monthly spending by category</p></div></div><canvas id="trendChart"></canvas></article><article class="panel"><div class="panel-head"><div><h2>Largest categories</h2><p>All recorded expenses</p></div></div><div id="largestCategories"></div></article></div>
+ <div class="content-grid"><article class="panel"><div class="panel-head"><div><h2>Possible recurring payments</h2><p>Heuristic matches, not confirmed subscriptions</p></div></div><div id="recurringList"></div></article><article class="panel"><div class="panel-head"><div><h2>Unusual spending</h2><p>Statistical flags, not fraud detection</p></div></div><div id="unusualList"></div></article></div>
+</section>
+<section class="page" id="page-analyst">
+ <div class="analyst-wrap"><div class="analyst-intro"><div class="ai-icon">✳</div><div><h2>Your personal financial analyst</h2><p>Ask questions about your recorded finances. Local analysis works without an API key.</p></div></div>
+ <article class="panel chat-panel"><div id="chatMessages" class="chat-messages"><div class="chat-bubble assistant">Hi! I can analyse the transactions and budgets saved in this browser. Try asking where most of your money went this month.</div></div><form id="askForm" class="ask-form"><input id="askInput" placeholder="Ask about your finances…" autocomplete="off"><button class="primary">Ask</button></form>
+ <div class="prompt-chips"><button data-prompt="Where did most of my money go this month?">Top spending</button><button data-prompt="How much did I save this month?">Savings this month</button><button data-prompt="Which categories are over budget?">Over budget</button><button data-prompt="What are my recurring expenses?">Recurring expenses</button></div></article>
+ <article class="panel ai-settings"><div class="panel-head"><div><h2>Optional AI provider</h2><p>Local analyst remains available without connecting a provider.</p></div><span class="tag">Optional</span></div><div class="form-grid"><label>Provider<select id="aiProvider"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="xai">Grok by xAI</option></select></label><label>Model identifier<input id="aiModel" placeholder="Enter model identifier"></label><label class="span2">API key (tab memory only)<input id="aiKey" type="password" autocomplete="off" placeholder="Paste your API key"></label></div><div class="button-row"><button class="secondary" id="connectAI">Connect for this tab</button><button class="text-btn" id="disconnectAI">Disconnect</button><span id="aiStatus" class="muted">Not connected</span></div><p class="fine-print">Direct browser requests expose the key to this browser environment and are not equivalent to secure server-side integration. Only your question and aggregated totals/category summaries are sent; raw transactions and merchant names are never sent. Provider charges and privacy policies apply. A secure server proxy is recommended for regular use.</p></article></div>
+</section>
+<section class="page" id="page-settings">
+ <div class="settings-grid">
+ <article class="panel"><h2>Personalisation</h2><div class="form-grid"><label>Application name<input id="settingName" value="My Money"></label><label>Country<input id="settingCountry" value="India"></label><label>Currency<select id="settingCurrency"><option value="INR">INR — Indian Rupee</option><option value="USD">USD — US Dollar</option><option value="GBP">GBP — Pound Sterling</option><option value="EUR">EUR — Euro</option><option value="AUD">AUD — Australian Dollar</option><option value="CAD">CAD — Canadian Dollar</option><option value="SGD">SGD — Singapore Dollar</option><option value="AED">AED — UAE Dirham</option></select></label><label>Theme<select id="settingTheme"><option value="sage">Sage</option><option value="ocean">Ocean</option><option value="lavender">Lavender</option><option value="sand">Sand</option><option value="midnight">Midnight</option></select></label></div><button class="primary" id="saveSettings">Save preferences</button></article>
+ <article class="panel"><h2>Income sources & accounts</h2><label>Income sources (comma-separated)<input id="incomeSources" placeholder="Salary, Freelance, Interest"></label><label>Accounts (comma-separated)<input id="accountNames" placeholder="Bank, UPI, Cash, Credit card"></label><button class="primary" id="saveLists">Save lists</button><p class="fine-print">Account names are available for manual transaction entry. Transfers can be recorded between accounts.</p></article>
+ <article class="panel"><h2>Manage categories</h2><div id="categoryManager"></div><form id="categoryForm" class="inline-form"><input id="newCategory" placeholder="New category name" required><button class="secondary">Add</button></form></article>
+ <article class="panel"><h2>Data management</h2><div class="stack-actions"><button class="secondary" id="exportCsv">Export transactions CSV</button><button class="secondary" id="backupJson">Download JSON backup</button><label class="secondary file-button">Restore JSON backup<input id="restoreJson" type="file" accept=".json,application/json"></label><button class="secondary" id="reportPdf">Download monthly PDF report</button><button class="secondary" id="reportTxt">Download monthly TXT report</button><button class="secondary" id="restoreDemo">Restore fictional demo data</button><button class="danger" id="clearWorkspace">Clear workspace</button></div><p class="fine-print">Data is stored in this browser's localStorage. It is not encrypted or automatically synced, and there is no bank connection, real authentication or multi-user database. JSON backups are not encrypted; store them privately.</p></article>
+ </div>
+</section>
+</main>
+</div>
+<dialog id="transactionDialog"><form id="transactionForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">RECORD ACTIVITY</p><h2 id="transactionDialogTitle">Add transaction</h2></div><button type="button" class="icon-btn" id="closeTransaction">×</button></div>
+ <input type="hidden" id="editId"><div class="form-grid"><label>Type<select id="txType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></label><label>Date<input id="txDate" type="date" required></label><label class="span2">Description<input id="txDescription" required placeholder="e.g. Monthly salary"></label><label>Amount<input id="txAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><label>Category<select id="txCategory"></select></label><label>Account<select id="txAccount"></select></label><label id="toAccountWrap" class="hidden">Transfer to<select id="txToAccount"></select></label><label class="span2">Notes (optional)<textarea id="txNotes" rows="2"></textarea></label></div><div class="dialog-actions"><button type="button" class="secondary" id="cancelTransaction">Cancel</button><button class="primary" type="submit">Save transaction</button></div></form></dialog>
+<dialog id="importDialog"><div class="dialog-head"><div><p class="eyebrow">CSV STATEMENT IMPORT</p><h2>Review your import</h2></div><button class="icon-btn" id="closeImport">×</button></div><div id="importContent"></div></dialog>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
